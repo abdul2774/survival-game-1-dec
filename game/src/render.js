@@ -205,27 +205,29 @@ export function createRenderer(canvas) {
 
   function drawWolf(w, state) {
     // Shadow, body, head, ears, tail — a dark silhouette with glowing eyes.
+    // The cover stages a bigger wolf (w.scale); gameplay wolves always draw at scale 1.
+    const k = w.scale || 1;
     context.fillStyle = 'rgba(0,0,0,0.3)';
-    ellipse(w.x, w.y + 12, 22, 7);
+    ellipse(w.x, w.y + 12 * k, 22 * k, 7 * k);
     context.fillStyle = PALETTE.wolf;
-    ellipse(w.x, w.y, 22, 13);
+    ellipse(w.x, w.y, 22 * k, 13 * k);
     const face = Math.atan2(state.player.y - w.y, state.player.x - w.x);
-    const hx = w.x + Math.cos(face) * 20; const hy = w.y + Math.sin(face) * 12;
-    context.beginPath(); context.arc(hx, hy, 10, 0, Math.PI * 2); context.fill();
+    const hx = w.x + Math.cos(face) * 20 * k; const hy = w.y + Math.sin(face) * 12 * k;
+    context.beginPath(); context.arc(hx, hy, 10 * k, 0, Math.PI * 2); context.fill();
     context.beginPath();
-    context.moveTo(hx - 7, hy - 7); context.lineTo(hx - 10, hy - 16); context.lineTo(hx - 2, hy - 10); context.closePath(); context.fill();
+    context.moveTo(hx - 7 * k, hy - 7 * k); context.lineTo(hx - 10 * k, hy - 16 * k); context.lineTo(hx - 2 * k, hy - 10 * k); context.closePath(); context.fill();
     context.beginPath();
-    context.moveTo(hx + 2, hy - 10); context.lineTo(hx + 6, hy - 17); context.lineTo(hx + 9, hy - 7); context.closePath(); context.fill();
+    context.moveTo(hx + 2 * k, hy - 10 * k); context.lineTo(hx + 6 * k, hy - 17 * k); context.lineTo(hx + 9 * k, hy - 7 * k); context.closePath(); context.fill();
     context.beginPath();
-    context.moveTo(w.x - 20, w.y - 4); context.quadraticCurveTo(w.x - 34, w.y - 12, w.x - 30, w.y + 2);
-    context.quadraticCurveTo(w.x - 26, w.y - 2, w.x - 20, w.y + 2);
+    context.moveTo(w.x - 20 * k, w.y - 4 * k); context.quadraticCurveTo(w.x - 34 * k, w.y - 12 * k, w.x - 30 * k, w.y + 2 * k);
+    context.quadraticCurveTo(w.x - 26 * k, w.y - 2 * k, w.x - 20 * k, w.y + 2 * k);
     context.closePath(); context.fill();
     // Glowing eyes.
     context.fillStyle = PALETTE.wolfEye;
     const ex = Math.cos(face); const ey = Math.sin(face);
     const px = -ey; const py = ex;
-    context.beginPath(); context.arc(hx + ex * 4 + px * 4, hy + ey * 4 + py * 4 - 2, 3, 0, Math.PI * 2); context.fill();
-    context.beginPath(); context.arc(hx + ex * 4 - px * 4, hy + ey * 4 - py * 4 - 2, 3, 0, Math.PI * 2); context.fill();
+    context.beginPath(); context.arc(hx + ex * 4 * k + px * 4 * k, hy + ey * 4 * k + py * 4 * k - 2 * k, 3 * k, 0, Math.PI * 2); context.fill();
+    context.beginPath(); context.arc(hx + ex * 4 * k - px * 4 * k, hy + ey * 4 * k - py * 4 * k - 2 * k, 3 * k, 0, Math.PI * 2); context.fill();
   }
 
   function drawPlayer(state) {
@@ -261,6 +263,33 @@ export function createRenderer(canvas) {
     context.beginPath(); context.arc(p.x, p.y - 14, 11, Math.PI, Math.PI * 2); context.fill();
     context.fillStyle = '#2b2b2b';
     context.beginPath(); context.arc(p.x + Math.cos(p.face) * 10, p.y - 12 + Math.sin(p.face) * 10, 2.4, 0, Math.PI * 2); context.fill();
+    // A lit torch in the facing hand, for the cover scene only (p.torch).
+    if (p.torch) {
+      const tx = p.x + Math.cos(p.face) * 24; const ty = p.y - 10 + Math.sin(p.face) * 24;
+      const g = context.createRadialGradient(tx, ty - 8, 2, tx, ty - 8, 34);
+      g.addColorStop(0, 'rgba(255, 180, 80, 0.5)');
+      g.addColorStop(1, 'rgba(255, 140, 40, 0)');
+      context.fillStyle = g;
+      context.beginPath(); context.arc(tx, ty - 8, 34, 0, Math.PI * 2); context.fill();
+      context.strokeStyle = '#6b4a2b';
+      context.lineWidth = 3;
+      context.beginPath();
+      context.moveTo(p.x + Math.cos(p.face) * 12, p.y - 2 + Math.sin(p.face) * 12);
+      context.lineTo(tx, ty);
+      context.stroke();
+      context.fillStyle = PALETTE.fire;
+      context.beginPath();
+      context.moveTo(tx - 5, ty);
+      context.quadraticCurveTo(tx - 3, ty - 14, tx, ty - 18);
+      context.quadraticCurveTo(tx + 3, ty - 14, tx + 5, ty);
+      context.closePath(); context.fill();
+      context.fillStyle = PALETTE.fireCore;
+      context.beginPath();
+      context.moveTo(tx - 3, ty);
+      context.quadraticCurveTo(tx - 1.5, ty - 8, tx, ty - 11);
+      context.quadraticCurveTo(tx + 1.5, ty - 8, tx + 3, ty);
+      context.closePath(); context.fill();
+    }
   }
 
   /** Day/night light: at dusk the frame splits — warm sunset at the top, night at the bottom. */
@@ -296,12 +325,14 @@ export function createRenderer(canvas) {
       context.beginPath(); context.arc(1140, 112, 20, 0, Math.PI * 2); context.fill();
     }
     // The split itself: warm at the top, deep blue at the bottom, growing with darkness.
+    // The cover pushes the split harder so day and night read at a glance.
     if (dark > 0.01) {
+      const boost = state.cover ? 1.4 : 1;
       const g = context.createLinearGradient(0, 0, 0, FIELD.height);
       if (t < NIGHT_START) {
-        g.addColorStop(0, 'rgba(255, 160, 70, 0.16)');
-        g.addColorStop(0.42, `rgba(40, 50, 110, ${dark * 0.6})`);
-        g.addColorStop(1, `rgba(6, 10, 36, ${dark})`);
+        g.addColorStop(0, `rgba(255, 160, 70, ${0.16 * boost})`);
+        g.addColorStop(0.42, `rgba(40, 50, 110, ${Math.min(0.85, dark * 0.6 * boost)})`);
+        g.addColorStop(1, `rgba(6, 10, 36, ${Math.min(0.9, dark * boost)})`);
       } else {
         g.addColorStop(0, `rgba(8, 12, 40, ${dark})`);
         g.addColorStop(1, `rgba(5, 8, 30, ${dark})`);
@@ -309,15 +340,17 @@ export function createRenderer(canvas) {
       context.fillStyle = g;
       context.fillRect(0, 0, FIELD.width, FIELD.height);
     }
-    // Campfire glow, strongest at night.
+    // Campfire glow, strongest at night. The cover keeps the glow tighter so the stone
+    // ring and logs still read through it.
     if (dark > 0.02) {
       for (const s of state.structures) {
         if (!s.active || s.kind !== 'fire' || !s.lit) continue;
-        const g = context.createRadialGradient(s.x, s.y, 6, s.x, s.y, FIRE_LIGHT);
-        g.addColorStop(0, `rgba(255, 170, 70, ${0.5 * dark + 0.18})`);
+        const radius = state.cover ? 170 : FIRE_LIGHT;
+        const g = context.createRadialGradient(s.x, s.y, 6, s.x, s.y, radius);
+        g.addColorStop(0, `rgba(255, 170, 70, ${0.5 * dark + (state.cover ? 0.24 : 0.18)})`);
         g.addColorStop(1, 'rgba(255, 140, 40, 0)');
         context.fillStyle = g;
-        context.beginPath(); context.arc(s.x, s.y, FIRE_LIGHT, 0, Math.PI * 2); context.fill();
+        context.beginPath(); context.arc(s.x, s.y, radius, 0, Math.PI * 2); context.fill();
       }
     }
   }
@@ -468,8 +501,19 @@ export function createRenderer(canvas) {
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.fillStyle = PALETTE.backdrop;
     context.fillRect(0, 0, canvas.width, canvas.height);
-    context.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
+    // The cover frames a tighter shot of the camp (state.coverCam); everything else draws
+    // the whole field. The HUD is always drawn in the full-field transform, so it never clips.
+    const cam = state.coverCam;
+    if (cam) {
+      const s = view.scale * cam.zoom;
+      context.setTransform(s, 0, 0, s,
+        view.x + view.scale * (FIELD.width / 2) - s * cam.x,
+        view.y + view.scale * (FIELD.height / 2) - s * cam.y);
+    } else {
+      context.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
+    }
     drawField(state);
+    context.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
     if (screen === SCREEN_TITLE) {
       TITLE_LINES[4] = bestLabel(best);
       drawPanel('EMBER ISLE', TITLE_LINES, 'Press Space or click to start');
