@@ -104,6 +104,17 @@ function moveResource(world, kind, x, y) {
   }
 }
 
+/** Move the nth active resource of a kind (cover staging only — it stays a real object). */
+function moveNthResource(world, kind, n, x, y) {
+  let seen = 0;
+  for (const r of world.state.resources) {
+    if (r.active && r.kind === kind) {
+      if (seen === n) { r.x = x; r.y = y; return; }
+      seen += 1;
+    }
+  }
+}
+
 /**
  * Set `world` to the named scene (cover, play, night or end; any other name is the title) and
  * return the screen to draw over it and the best score to show.
@@ -112,10 +123,13 @@ export function stageShot(name, world) {
   world.reset();
   const s = world.state;
   if (name === 'cover') {
-    // Dusk on day 2, polished (v2): a tighter camera on the camp trio — the player with a
-    // lit torch, a big campfire and a shelter — and a BIG wolf closing in from the treeline,
-    // its eyes glowing. The frame splits warm day (top) and night (bottom); the pack holds
-    // gathered wood, stone, berries and meat. Every element is a real game object.
+    // Dusk on day 2, polished (v3): the camp trio fills the frame — the player with a
+    // lit torch, a big campfire and a shelter with light in its doorway — and TWO wolves
+    // close in, one big from the treeline at the glow's edge, one smaller from below,
+    // both with health bars and glowing eyes. Extra trees, bushes and rocks ring the
+    // camp so the island's middle is not empty green. The frame splits warm day (top)
+    // and night (bottom); the pack holds gathered wood, stone, berries and meat. Every
+    // element is a real game object.
     s.day = 2;
     s.timeOfDay = 0.66;
     s.elapsed = 12;
@@ -124,17 +138,21 @@ export function stageShot(name, world) {
     s.inv.wood = 6; s.inv.stone = 4; s.inv.berries = 3; s.inv.meat = 1;
     s.gathered = 14; s.built = 2;
     s.cover = true;
-    s.coverCam = { x: 700, y: 440, zoom: 1.4 };
+    s.coverCam = { x: 690, y: 455, zoom: 1.6 };
     s.player.x = 640; s.player.y = 430;
-    s.player.face = Math.atan2(370 - 430, 880 - 640);
+    s.player.face = Math.atan2(390 - 430, 860 - 640);
     s.player.torch = true;
     placeStructure(world, 'fire', 716, 478);
     placeStructure(world, 'shelter', 540, 492);
-    placeWolf(world, 880, 370, 1.6);
-    // Pull a few resources into the frame so the island's middle is not empty green.
+    placeWolf(world, 860, 390, 1.6);
+    placeWolf(world, 450, 620, 1.2);
+    // Pull resources into the frame so the island's middle is not empty green.
     moveResource(world, 'tree', 470, 350);
     moveResource(world, 'bush', 520, 580);
     moveResource(world, 'rock', 880, 540);
+    moveNthResource(world, 'tree', 1, 800, 300);
+    moveNthResource(world, 'bush', 1, 640, 620);
+    moveNthResource(world, 'rock', 1, 960, 460);
     // Keep the campfire clear: a tree growing on top of the flame hides it entirely.
     const clearSpots = [[420, 300], [360, 430], [980, 580], [1020, 300]];
     let spot = 0;
@@ -147,7 +165,7 @@ export function stageShot(name, world) {
       }
     }
     s.wolfNear = true;
-    s.messages[0].text = 'Dusk — gather fast, the wolves come at night…';
+    s.messages[0].text = 'Day 2 dusk — fire lit, shelter built. Hold the light.';
     s.messages[0].ttl = 4;
     s.score = (s.day - 1) * 100 + s.gathered * 5 + s.kills * 25 + s.built * 15;
     return { screen: SCREEN_PLAY, best: 0 };

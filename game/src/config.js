@@ -38,7 +38,7 @@ export const HUNGER_SECONDS = 150;
 export const STARVE_RATE = 3;
 export const FIRE_HEAL_RATE = 2.5;
 export const FIRE_RADIUS = 150;
-export const FIRE_LIGHT = 190;
+export const FIRE_LIGHT = 240;
 /** Wolves keep this far from a lit campfire. */
 export const WOLF_FIRE_KEEPOUT = 165;
 

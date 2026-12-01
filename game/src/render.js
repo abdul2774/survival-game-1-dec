@@ -161,28 +161,32 @@ export function createRenderer(canvas) {
 
   function drawStructure(s, state) {
     if (s.kind === 'fire') {
-      // Stone ring.
+      // Stone ring, bigger so the campfire reads at thumbnail size.
       context.fillStyle = PALETTE.rockDark;
       for (let i = 0; i < 7; i += 1) {
         const a = (i / 7) * Math.PI * 2;
-        context.beginPath(); context.arc(s.x + Math.cos(a) * 20, s.y + Math.sin(a) * 14, 5, 0, Math.PI * 2); context.fill();
+        context.beginPath(); context.arc(s.x + Math.cos(a) * 26, s.y + Math.sin(a) * 18, 7, 0, Math.PI * 2); context.fill();
       }
+      // Crossed logs under the flame.
+      context.strokeStyle = PALETTE.trunk;
+      context.lineWidth = 6;
+      context.beginPath(); context.moveTo(s.x - 18, s.y + 8); context.lineTo(s.x + 16, s.y - 10); context.stroke();
+      context.beginPath(); context.moveTo(s.x + 18, s.y + 8); context.lineTo(s.x - 16, s.y - 10); context.stroke();
       context.fillStyle = PALETTE.trunk;
-      context.fillRect(s.x - 12, s.y - 2, 24, 5);
-      context.fillRect(s.x - 10, s.y + 2, 20, 5);
-      // Flame, flickering with elapsed time.
+      context.fillRect(s.x - 16, s.y - 2, 32, 6);
+      // Flame, flickering with elapsed time — taller and wider than v2.
       const fl = 1 + Math.sin(state.elapsed * 9 + s.x) * 0.12 + Math.sin(state.elapsed * 23) * 0.06;
       context.fillStyle = PALETTE.fire;
       context.beginPath();
-      context.moveTo(s.x - 11, s.y + 2);
-      context.quadraticCurveTo(s.x - 6, s.y - 26 * fl, s.x, s.y - 34 * fl);
-      context.quadraticCurveTo(s.x + 6, s.y - 26 * fl, s.x + 11, s.y + 2);
+      context.moveTo(s.x - 14, s.y + 2);
+      context.quadraticCurveTo(s.x - 8, s.y - 32 * fl, s.x, s.y - 44 * fl);
+      context.quadraticCurveTo(s.x + 8, s.y - 32 * fl, s.x + 14, s.y + 2);
       context.closePath(); context.fill();
       context.fillStyle = PALETTE.fireCore;
       context.beginPath();
-      context.moveTo(s.x - 6, s.y + 2);
-      context.quadraticCurveTo(s.x - 3, s.y - 14 * fl, s.x, s.y - 18 * fl);
-      context.quadraticCurveTo(s.x + 3, s.y - 14 * fl, s.x + 6, s.y + 2);
+      context.moveTo(s.x - 7, s.y + 2);
+      context.quadraticCurveTo(s.x - 4, s.y - 18 * fl, s.x, s.y - 24 * fl);
+      context.quadraticCurveTo(s.x + 4, s.y - 18 * fl, s.x + 7, s.y + 2);
       context.closePath(); context.fill();
     } else {
       // A-frame shelter: two roof slopes and a dark doorway.
@@ -200,6 +204,13 @@ export function createRenderer(canvas) {
       context.closePath(); context.fill();
       context.fillStyle = PALETTE.trunk;
       context.fillRect(s.x - 38, s.y + 14, 76, 5);
+      // Warm light spilling from the doorway: the built shelter reads as a home,
+      // not a tent silhouette, especially at dusk.
+      const sg = context.createRadialGradient(s.x, s.y + 8, 2, s.x, s.y + 8, 34);
+      sg.addColorStop(0, 'rgba(255, 190, 90, 0.65)');
+      sg.addColorStop(1, 'rgba(255, 160, 60, 0)');
+      context.fillStyle = sg;
+      context.beginPath(); context.arc(s.x, s.y + 8, 34, 0, Math.PI * 2); context.fill();
     }
   }
 
@@ -222,12 +233,20 @@ export function createRenderer(canvas) {
     context.moveTo(w.x - 20 * k, w.y - 4 * k); context.quadraticCurveTo(w.x - 34 * k, w.y - 12 * k, w.x - 30 * k, w.y + 2 * k);
     context.quadraticCurveTo(w.x - 26 * k, w.y - 2 * k, w.x - 20 * k, w.y + 2 * k);
     context.closePath(); context.fill();
-    // Glowing eyes.
+    // Health bar above the wolf: the threat reads at a glance, even at thumbnail size.
+    // It sits tight over the body (not floating above it) and spans the body width.
+    const bw = 38 * k; const bh = 6 * k;
+    const bx = w.x - bw / 2; const by = w.y - 22 * k;
+    context.fillStyle = 'rgba(0,0,0,0.55)';
+    context.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+    context.fillStyle = '#e5484d';
+    context.fillRect(bx, by, bw * Math.max(0, w.hp / 3), bh);
+    // Glowing eyes, bigger than v2 so they cut through the dusk.
     context.fillStyle = PALETTE.wolfEye;
     const ex = Math.cos(face); const ey = Math.sin(face);
     const px = -ey; const py = ex;
-    context.beginPath(); context.arc(hx + ex * 4 * k + px * 4 * k, hy + ey * 4 * k + py * 4 * k - 2 * k, 3 * k, 0, Math.PI * 2); context.fill();
-    context.beginPath(); context.arc(hx + ex * 4 * k - px * 4 * k, hy + ey * 4 * k - py * 4 * k - 2 * k, 3 * k, 0, Math.PI * 2); context.fill();
+    context.beginPath(); context.arc(hx + ex * 4 * k + px * 4 * k, hy + ey * 4 * k + py * 4 * k - 2 * k, 3.6 * k, 0, Math.PI * 2); context.fill();
+    context.beginPath(); context.arc(hx + ex * 4 * k - px * 4 * k, hy + ey * 4 * k - py * 4 * k - 2 * k, 3.6 * k, 0, Math.PI * 2); context.fill();
   }
 
   function drawPlayer(state) {
@@ -325,14 +344,16 @@ export function createRenderer(canvas) {
       context.beginPath(); context.arc(1140, 112, 20, 0, Math.PI * 2); context.fill();
     }
     // The split itself: warm at the top, deep blue at the bottom, growing with darkness.
-    // The cover pushes the split harder so day and night read at a glance.
+    // The cover pushes the split harder so day and night read at a glance. v3 softens
+    // the dusk bottom (was near-black, hiding the grass and the camp) so the world
+    // stays readable while the split still shows.
     if (dark > 0.01) {
       const boost = state.cover ? 1.4 : 1;
       const g = context.createLinearGradient(0, 0, 0, FIELD.height);
       if (t < NIGHT_START) {
         g.addColorStop(0, `rgba(255, 160, 70, ${0.16 * boost})`);
-        g.addColorStop(0.42, `rgba(40, 50, 110, ${Math.min(0.85, dark * 0.6 * boost)})`);
-        g.addColorStop(1, `rgba(6, 10, 36, ${Math.min(0.9, dark * boost)})`);
+        g.addColorStop(0.42, `rgba(40, 50, 110, ${Math.min(0.5, dark * 0.45 * boost)})`);
+        g.addColorStop(1, `rgba(6, 10, 36, ${Math.min(0.6, dark * 0.75 * boost)})`);
       } else {
         g.addColorStop(0, `rgba(8, 12, 40, ${dark})`);
         g.addColorStop(1, `rgba(5, 8, 30, ${dark})`);
@@ -345,9 +366,9 @@ export function createRenderer(canvas) {
     if (dark > 0.02) {
       for (const s of state.structures) {
         if (!s.active || s.kind !== 'fire' || !s.lit) continue;
-        const radius = state.cover ? 170 : FIRE_LIGHT;
+        const radius = state.cover ? 190 : FIRE_LIGHT;
         const g = context.createRadialGradient(s.x, s.y, 6, s.x, s.y, radius);
-        g.addColorStop(0, `rgba(255, 170, 70, ${0.5 * dark + (state.cover ? 0.24 : 0.18)})`);
+        g.addColorStop(0, `rgba(255, 170, 70, ${0.5 * dark + (state.cover ? 0.12 : 0.18)})`);
         g.addColorStop(1, 'rgba(255, 140, 40, 0)');
         context.fillStyle = g;
         context.beginPath(); context.arc(s.x, s.y, radius, 0, Math.PI * 2); context.fill();
@@ -427,9 +448,18 @@ export function createRenderer(canvas) {
 
   function drawHints(state) {
     const phase = state.timeOfDay >= NIGHT_START ? 'night' : state.timeOfDay >= DUSK_START ? 'dusk' : 'day';
+    // The craft line shows what is already built (a checkmark) versus what it still costs,
+    // so the screenshot proves "something built" at a glance instead of only listing recipes.
+    const hasFire = state.structures.some((s) => s.active && s.kind === 'fire');
+    const hasShelter = state.structures.some((s) => s.active && s.kind === 'shelter');
+    const craftLine = hasFire && hasShelter
+      ? '1 campfire ✓ lit  •  2 shelter ✓ built'
+      : hasFire ? '1 campfire ✓ lit  •  2 shelter (8 wood 4 stone)'
+      : hasShelter ? '1 campfire (5 wood 2 stone)  •  2 shelter ✓ built'
+      : '1 campfire (5 wood 2 stone)  •  2 shelter (8 wood 4 stone)';
     const lines = [
       'WASD move  •  E gather  •  SPACE attack  •  Q/F eat',
-      '1 campfire (5 wood 2 stone)  •  2 shelter (8 wood 4 stone)',
+      craftLine,
     ];
     if (phase === 'night') lines.push('Night: stay by the fire — wolves keep away');
     context.fillStyle = PALETTE.hudBg;
